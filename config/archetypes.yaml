@@ -1,0 +1,184 @@
+# =============================================================================
+# Player Archetypes · Wyscout Pillars & Metrics
+# -----------------------------------------------------------------------------
+# Structure:  archetypes -> Position -> Archetype -> pillars -> {Wyscout column: weight}
+#             Each archetype's weights must sum to 1.0 (validated on load).
+#             `invert` lists metrics where LOWER is better (↓ on the slides).
+#
+# Edit this file to add / re-weight archetypes. No code changes required.
+# =============================================================================
+
+settings:
+  min_minutes: 900          # ~10 full matches
+  top_n: 5
+  missing_percentile: 50    # pool-median fill for missing metric values
+
+# Wyscout identity columns used in the output
+columns:
+  player: Player
+  position: Primary position
+  minutes: Minutes played
+  age: Age
+  # first non-null wins -> club played for in *this* export, not current club
+  club: [Team within selected timeframe, Team]
+
+# Engineered columns, built before scoring
+#   alias: copy an existing column under a new name
+#   ratio: numerator / denominator (NaN when denominator <= 0)
+derived_columns:
+  GK aerial duels per 90:
+    alias: Aerial duels per 90.1        # Wyscout duplicate header for GK aerials
+  Short distribution share:
+    ratio: [Short / medium passes per 90, Passes per 90]
+
+# Each archetype is compared only against players in its position pool
+# (Wyscout "Primary position" codes).
+position_pools:
+  Goalkeeper:           [GK]
+  Centre Back:          [CB, LCB, RCB, LCB3, RCB3]
+  Full Back:            [LB, RB, LWB, RWB, LB5, RB5]
+  Defensive Midfielder: [DMF, LDMF, RDMF]
+  Central Midfielder:   [LCMF, RCMF, LCMF3, RCMF3]
+  Attacking Midfielder: [AMF]
+  Winger:               [LW, RW, LWF, RWF, LAMF, RAMF]
+  Striker:              [CF]
+
+archetypes:
+  Goalkeeper:
+    Sweeping:
+      pillars:
+        Sweeping:      {Exits per 90: .22, Successful defensive actions per 90: .10, GK aerial duels per 90: .08}
+        Distribution:  {"Accurate short / medium passes, %": .12, "Accurate passes, %": .10, Back passes received as GK per 90: .08}
+        Shot-stopping: {Prevented goals per 90: .18, "Save rate, %": .12}
+    Cautious:
+      invert: [Exits per 90]
+      pillars:
+        Security:      {"Accurate passes, %": .15, "Accurate short / medium passes, %": .13, "Accurate long passes, %": .12}
+        Low-risk:      {Short distribution share: .10, Exits per 90: .10}
+        Shot-stopping: {Prevented goals per 90: .25, "Save rate, %": .15}
+    Ball Playing:
+      pillars:
+        Availability:  {Passes per 90: .12, Short / medium passes per 90: .10, Back passes received as GK per 90: .08}
+        Progression:   {Progressive passes per 90: .12, Forward passes per 90: .08, "Accurate progressive passes, %": .07, "Accurate long passes, %": .06}
+        Security:      {"Accurate short / medium passes, %": .10, "Accurate passes, %": .07}
+        Shot-stopping: {Prevented goals per 90: .14, "Save rate, %": .06}
+
+  Centre Back:
+    Orchestrator:
+      pillars:
+        Distribution: {Progressive passes per 90: .14, "Accurate forward passes, %": .10, Passes to final third per 90: .08, "Accurate long passes, %": .08}
+        Control:      {Passes per 90: .10, "Accurate passes, %": .10}
+        Defending:    {"Aerial duels won, %": .12, "Defensive duels won, %": .10, PAdj Interceptions: .10, Shots blocked per 90: .08}
+    Ball Playing:
+      pillars:
+        Progression: {Progressive runs per 90: .15, Progressive passes per 90: .12, Passes to final third per 90: .10, Long passes per 90: .08}
+        Security:    {"Accurate passes, %": .10, "Accurate progressive passes, %": .08, Received passes per 90: .07}
+        Defending:   {"Defensive duels won, %": .10, PAdj Interceptions: .10, "Aerial duels won, %": .10}
+    Destructor:
+      pillars:
+        Duelling:     {Defensive duels per 90: .10, "Defensive duels won, %": .15, "Aerial duels won, %": .08, PAdj Sliding tackles: .07}
+        Anticipation: {PAdj Interceptions: .15, Successful defensive actions per 90: .10, Shots blocked per 90: .05}
+        Carrying:     {Progressive runs per 90: .12, Accelerations per 90: .10, "Successful dribbles, %": .08}
+
+  Full Back:
+    Defensive FB:
+      pillars:
+        Defending: {"Defensive duels won, %": .15, Defensive duels per 90: .10, PAdj Interceptions: .12, "Aerial duels won, %": .08, Successful defensive actions per 90: .05}
+        Security:  {"Accurate passes, %": .10, "Accurate short / medium passes, %": .10}
+        Supply:    {Crosses per 90: .10, "Accurate crosses, %": .10, Progressive runs per 90: .10}
+    Playmaking FB:
+      pillars:
+        Progression:  {Progressive passes per 90: .15, Passes to final third per 90: .13, Smart passes per 90: .07, "Accurate progressive passes, %": .05}
+        Creation:     {xA per 90: .12, Shot assists per 90: .08, Deep completed crosses per 90: .08, "Accurate crosses, %": .07}
+        Availability: {Received passes per 90: .10, Passes per 90: .08, "Accurate passes, %": .07}
+    Attacking WB:
+      pillars:
+        Penetration: {Progressive runs per 90: .12, Touches in box per 90: .12, Dribbles per 90: .08, Accelerations per 90: .08}
+        Delivery:    {xA per 90: .14, Deep completed crosses per 90: .10, Shot assists per 90: .08, Passes to penalty area per 90: .08}
+        Threat:      {xG per 90: .10, Successful attacking actions per 90: .10}
+
+  Defensive Midfielder:
+    Destructor:
+      invert: [Fouls per 90]
+      pillars:
+        Duelling:     {Defensive duels per 90: .12, "Defensive duels won, %": .15, PAdj Sliding tackles: .10, "Aerial duels won, %": .08}
+        Ball winning: {PAdj Interceptions: .15, Successful defensive actions per 90: .12, Shots blocked per 90: .08}
+        Discipline:   {Fouls per 90: .10, "Accurate passes, %": .10}
+    Holding:
+      invert: [Fouls per 90]
+      pillars:
+        Security:   {"Accurate passes, %": .15, "Accurate short / medium passes, %": .10, Received passes per 90: .08, Passes per 90: .07}
+        Screening:  {PAdj Interceptions: .15, Successful defensive actions per 90: .10, "Defensive duels won, %": .10, "Aerial duels won, %": .05}
+        Discipline: {Fouls per 90: .10, "Accurate forward passes, %": .10}
+    Playmaker:
+      pillars:
+        Progression: {Progressive passes per 90: .15, Passes to final third per 90: .12, Forward passes per 90: .10, Through passes per 90: .08}
+        Tempo:       {Passes per 90: .12, Received passes per 90: .10, "Accurate passes, %": .08, "Accurate long passes, %": .05}
+        Defending:   {PAdj Interceptions: .10, "Defensive duels won, %": .10}
+
+  Central Midfielder:
+    Box to Box:
+      pillars:
+        Running:      {Progressive runs per 90: .12, Accelerations per 90: .08, Touches in box per 90: .08, Received long passes per 90: .07}
+        Duelling:     {Defensive duels per 90: .10, "Defensive duels won, %": .10, "Duels won, %": .08, PAdj Interceptions: .07}
+        Contribution: {xG per 90: .10, Progressive passes per 90: .10, Successful attacking actions per 90: .10}
+    Creative:
+      pillars:
+        Creation:    {Key passes per 90: .12, xA per 90: .12, Smart passes per 90: .08, Through passes per 90: .08}
+        Tempo:       {Passes per 90: .12, Received passes per 90: .10, "Accurate passes, %": .08, "Accurate passes to final third, %": .05}
+        Progression: {Progressive passes per 90: .12, Passes to final third per 90: .08, Deep completions per 90: .05}
+
+  Attacking Midfielder:
+    Playmaker:
+      pillars:
+        Creation:         {xA per 90: .15, Key passes per 90: .10, Passes to penalty area per 90: .10, Shot assists per 90: .10}
+        Press resistance: {"Successful dribbles, %": .10, Dribbles per 90: .08, "Offensive duels won, %": .07, Received passes per 90: .05}
+        Combination:      {Smart passes per 90: .10, Deep completions per 90: .08, "Accurate passes to final third, %": .07}
+    Invader:
+      pillars:
+        Carrying: {Progressive runs per 90: .15, Dribbles per 90: .10, "Successful dribbles, %": .10, Accelerations per 90: .10}
+        Threat:   {xG per 90: .13, Touches in box per 90: .12, Fouls suffered per 90: .10}
+        Output:   {Successful attacking actions per 90: .10, Shots per 90: .10}
+    Shadow Striker:
+      pillars:
+        Goal threat: {xG per 90: .15, Touches in box per 90: .12, Non-penalty goals per 90: .10, "Shots on target, %": .08}
+        Link-up:     {Received passes per 90: .10, Shot assists per 90: .10, Key passes per 90: .08, "Accurate passes, %": .07}
+        Pressing:    {Successful defensive actions per 90: .10, PAdj Interceptions: .10}
+
+  Winger:
+    Deep Running:
+      pillars:
+        Depth:    {Received long passes per 90: .12, Accelerations per 90: .12, Progressive runs per 90: .10, Touches in box per 90: .06}
+        Threat:   {xG per 90: .15, Non-penalty goals per 90: .10, Shots per 90: .08, "Goal conversion, %": .07}
+        Creation: {xA per 90: .10, Shot assists per 90: .10}
+    Dribbling:
+      pillars:
+        1v1:      {Dribbles per 90: .15, "Successful dribbles, %": .15, "Offensive duels won, %": .10, Fouls suffered per 90: .10}
+        Carrying: {Progressive runs per 90: .15, Accelerations per 90: .08, Touches in box per 90: .07}
+        Output:   {xA per 90: .10, xG per 90: .10}
+    Playmaker:
+      pillars:
+        Creation:    {xA per 90: .15, Key passes per 90: .12, Passes to penalty area per 90: .10, Smart passes per 90: .08, Deep completions per 90: .05}
+        Combination: {Received passes per 90: .10, Passes per 90: .10, "Accurate passes to final third, %": .10}
+        Threat:      {xG per 90: .10, "Successful dribbles, %": .10}
+    Inside Forward:
+      pillars:
+        Goal threat:  {xG per 90: .18, Non-penalty goals per 90: .12, Shots per 90: .10, "Shots on target, %": .08, "Goal conversion, %": .07}
+        Box presence: {Touches in box per 90: .15, Progressive runs per 90: .08, Dribbles per 90: .07}
+        Creation:     {xA per 90: .08, Shot assists per 90: .07}
+
+  Striker:
+    Target:
+      pillars:
+        Aerial:       {"Aerial duels won, %": .15, Aerial duels per 90: .10, Head goals per 90: .10}
+        Hold-up:      {Received long passes per 90: .10, "Offensive duels won, %": .10, Fouls suffered per 90: .10, Shot assists per 90: .10}
+        Box presence: {xG per 90: .15, Touches in box per 90: .10}
+    Deep Running:
+      pillars:
+        Depth:     {Received long passes per 90: .12, Accelerations per 90: .12, Progressive runs per 90: .10, "Successful dribbles, %": .06}
+        Finishing: {xG per 90: .15, Non-penalty goals per 90: .15, "Shots on target, %": .08, "Goal conversion, %": .07}
+        Creation:  {xA per 90: .08, Shot assists per 90: .07}
+    Fox in the Box:
+      pillars:
+        Finishing:    {Non-penalty goals per 90: .18, xG per 90: .15, "Goal conversion, %": .12, "Shots on target, %": .10}
+        Box presence: {Touches in box per 90: .20, Shots per 90: .15, Head goals per 90: .10}

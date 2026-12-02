@@ -1,0 +1,29 @@
+# --- Wyscout data is licensed: never commit it ---
+data/raw/*
+data/processed/*
+!data/**/.gitkeep
+*.csv
+*.xlsx
+*.xls
+
+# Outputs (regenerate with `archetypes run`)
+outputs/*
+!outputs/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+
+# Notebooks
+.ipynb_checkpoints/
+
+# OS / IDE
+.DS_Store
+.vscode/
+.idea/
